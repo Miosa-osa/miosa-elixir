@@ -42,8 +42,9 @@ defmodule Miosa.WebSocketConsumersTest do
     assert_receive {:stdin, {:ok, {:text, "input\n"}}}
     assert_receive {:resize, {:ok, {:text, resize}}}
     assert Jason.decode!(resize) == %{"type" => "resize", "cols" => 120, "rows" => 40}
+    command_ref = Process.monitor(command)
     assert {:ok, 7} = Command.await(command, 1_000)
-    refute Process.alive?(command)
+    assert_receive {:DOWN, ^command_ref, :process, ^command, :normal}
   end
 
   test "command await timeout closes the WebSocket and stops the command" do
@@ -61,9 +62,10 @@ defmodule Miosa.WebSocketConsumersTest do
     client = Miosa.client("msk_u_timeout", base_url: "http://127.0.0.1:#{server.port}/api/v1")
     assert {:ok, command} = Exec.spawn(client, "comp_abc", "sleep 60")
     assert_receive :command_connected
+    command_ref = Process.monitor(command)
     assert {:error, :timeout} = Command.await(command, 25)
     assert_receive {:timeout_close, {:ok, {:close, 1_000, ""}}}
-    refute Process.alive?(command)
+    assert_receive {:DOWN, ^command_ref, :process, ^command, :normal}
   end
 
   test "audit validates query and subprotocol, decodes frames, and closes on early stream halt" do
