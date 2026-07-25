@@ -60,6 +60,8 @@ defmodule Miosa.PublicV1ConformanceTest do
     assert {:ok, %{"state" => "paused"}} = Miosa.Sandboxes.pause(client, id)
     assert {:ok, measured} = Miosa.Sandboxes.usage(client, id)
     assert measured["provisioned_vcpu_ms"] == 94_000
+    assert measured["provisioned_memory_mb_ms"] == 192_512_000
+    assert measured["creation_count"] == 1
     assert {:ok, [template]} = Miosa.Templates.list(client, product: "sandbox")
     assert template["default_size"] == "small"
   end
